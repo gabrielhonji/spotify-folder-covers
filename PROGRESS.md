@@ -59,3 +59,4 @@
 - O modo automático é o padrão nas duas plataformas. O fundo fica vinculado à pasta aberta. A extensão do Windows preserva o controle Play acima da capa.
 - O ZIP v2 atravessou Android → Windows → Android com uma imagem, HEX, modo automático e fundo padrão do Spotify. O leitor do Windows também abriu o ZIP v1 e rejeitou CRC divergente. Os sete testes Android passaram com importação e exportação v2.
 - No Edge, importação e edição atualizaram o fundo, outra pasta conservou seu fundo, e o botão Play ficou acima da capa. O usuário confirmou a troca na biblioteca real do Windows, o botão Play e a importação e exportação entre dispositivos.
+- O editor Windows foi ajustado ao espaço interno do modal. A simulação de uma janela de 524 px passou sem rolagem horizontal e com o botão Salvar visível. O editor Android mostra a prévia do fundo ao redor da capa, inclui amostras na paleta e aproxima o atalho da folha de ações. Os sete testes Android passaram com o novo seletor.

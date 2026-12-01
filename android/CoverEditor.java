@@ -6,9 +6,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +20,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -43,6 +47,7 @@ public final class CoverEditor extends Activity {
     private String name;
     private CoverStore store;
     private ImageView preview;
+    private FrameLayout previewPanel;
     private TextView stateLabel;
     private TextView status;
     private byte[] saved;
@@ -165,12 +170,15 @@ public final class CoverEditor extends Activity {
         preview = new ImageView(this);
         preview.setContentDescription("Folder cover preview");
         preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        preview.setBackground(CoverStyle.shape(this, CoverStyle.CARD, 12, CoverStyle.BORDER));
+        preview.setBackground(CoverStyle.shape(this, CoverStyle.CARD, 10, 0));
         preview.setClipToOutline(true);
         int side = dp(screenHeight > 0 && screenHeight < 560 ? 128 : 148);
-        LinearLayout.LayoutParams artwork = spaced(side, side, 18);
+        previewPanel = new FrameLayout(this);
+        previewPanel.setClipToOutline(true);
+        previewPanel.addView(preview, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
+        LinearLayout.LayoutParams artwork = spaced(side + dp(44), side + dp(36), 18);
         artwork.gravity = Gravity.CENTER_HORIZONTAL;
-        layout.addView(preview, artwork);
+        layout.addView(previewPanel, artwork);
 
         stateLabel = CoverStyle.text(this, "", 13, CoverStyle.MUTED);
         stateLabel.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -234,15 +242,42 @@ public final class CoverEditor extends Activity {
     }
 
     private void chooseBackground() {
-        String[] options = {"Spotify default", "Automatic from cover", "Violet", "Ocean", "Forest",
-                "Terracotta", "Berry", "Custom HEX"};
-        final String[] values = {FolderTheme.DEFAULT, FolderTheme.AUTO, FolderTheme.PALETTE[0],
-                FolderTheme.PALETTE[1], FolderTheme.PALETTE[2], FolderTheme.PALETTE[3],
-                FolderTheme.PALETTE[4]};
-        new AlertDialog.Builder(this).setTitle("Folder background").setItems(options, (dialog, which) -> {
-            if (which < values.length) selectTheme(values[which]);
-            else chooseHex();
-        }).setNegativeButton("Cancel", null).show();
+        LinearLayout colors = new LinearLayout(this);
+        colors.setOrientation(LinearLayout.VERTICAL);
+        colors.setPadding(dp(20), dp(8), dp(20), dp(8));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(colors);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Folder background")
+                .setView(scroll).setNegativeButton("Cancel", null).create();
+        themeOption(colors, dialog, "Automatic from cover", FolderTheme.AUTO);
+        themeOption(colors, dialog, "Spotify default", FolderTheme.DEFAULT);
+        TextView palette = CoverStyle.text(this, "Palette", 14, CoverStyle.MUTED);
+        palette.setPadding(dp(5), dp(10), 0, 0);
+        colors.addView(palette);
+        String[] names = {"Violet", "Ocean", "Forest", "Terracotta", "Berry"};
+        for (int i = 0; i < names.length; i++) themeOption(colors, dialog, names[i], FolderTheme.PALETTE[i]);
+        themeOption(colors, dialog, "Custom HEX", null);
+        dialog.show();
+    }
+
+    private void themeOption(LinearLayout parent, AlertDialog dialog, String name, String value) {
+        String current = draftTheme == null ? savedTheme : draftTheme;
+        Button row = CoverStyle.button(this, name, current.equals(value));
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        GradientDrawable sample = value == null ? null : FolderTheme.preview(value, previewBitmap());
+        if (sample != null) {
+            sample.setCornerRadius(dp(5));
+            sample.setBounds(0, 0, dp(24), dp(24));
+            row.setCompoundDrawablesRelative(sample, null, null, null);
+            row.setCompoundDrawablePadding(dp(12));
+        }
+        row.setSelected(current.equals(value));
+        row.setOnClickListener(view -> {
+            dialog.dismiss();
+            if (value == null) chooseHex();
+            else selectTheme(value);
+        });
+        parent.addView(row, spaced(-1, -2, 5));
     }
 
     private void chooseHex() {
@@ -270,7 +305,24 @@ public final class CoverEditor extends Activity {
 
     private void selectTheme(String value) {
         draftTheme = savedTheme.equals(value) ? null : value;
+        showBackgroundPreview();
         updateActions();
+    }
+
+    private Bitmap previewBitmap() {
+        if (restore || (draft == null && saved == null) || !(preview.getDrawable() instanceof BitmapDrawable)) {
+            return null;
+        }
+        return ((BitmapDrawable) preview.getDrawable()).getBitmap();
+    }
+
+    private void showBackgroundPreview() {
+        String theme = draftTheme == null ? savedTheme : draftTheme;
+        GradientDrawable gradient = FolderTheme.preview(theme, previewBitmap());
+        if (gradient == null) gradient = CoverStyle.shape(this, CoverStyle.CARD, 14, CoverStyle.BORDER);
+        gradient.setCornerRadius(dp(14));
+        gradient.setStroke(dp(1), CoverStyle.BORDER);
+        previewPanel.setBackground(gradient);
     }
 
     private void showBackupOptions() {
@@ -437,6 +489,7 @@ public final class CoverEditor extends Activity {
         stateLabel.setText(restore ? "Default icon ready to save"
                 : draft != null ? "New cover ready to save"
                 : defaultCover ? "Default icon" : "Saved cover");
+        showBackgroundPreview();
         updateActions();
     }
 

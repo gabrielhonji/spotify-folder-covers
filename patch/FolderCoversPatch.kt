@@ -334,7 +334,7 @@ val folderCoversPatch = bytecodePatch(
             """
             move-object/from16 v4, p1
             iget-object v4, v4, Lp/p6x0;->g:Ljava/lang/String;
-            invoke-static {v6, v10, v4}, $HOOK->rememberMenu(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V
+            invoke-static {v6, v10, v4, v0}, $HOOK->rememberMenu(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
             """.trimIndent(),
         )
 

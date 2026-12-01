@@ -452,16 +452,17 @@
         [data-testid="play-button"]), .sfe-cover + .Y3i0QVby7QVDsOh2l0_m { z-index: 2; }
       .main-yourLibraryX-libraryContainer.sfe-folder-surface {
         background-image: var(--sfe-folder-gradient); background-repeat: no-repeat; }
-      .sfe-dialog { color: #f3f1f7; display: grid; gap: 18px; width: min(520px, 70vw); }
+      .sfe-dialog { color: #f3f1f7; display: grid; gap: 18px; width: 100%; max-width: 520px;
+        min-width: 0; box-sizing: border-box; container-type: inline-size; }
       .sfe-dialog p, .sfe-dialog figure { margin: 0; }
-      .sfe-editor { display: grid; grid-template-columns: minmax(130px, .8fr) minmax(180px, 1fr);
+      .sfe-editor { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr);
         align-items: start; gap: 22px; }
       .sfe-preview { aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
         border: 1px solid #ffffff22; border-radius: 16px; background: #262430; }
       .sfe-preview img { width: 75%; aspect-ratio: 1; object-fit: cover; border-radius: 10px;
         box-shadow: 0 8px 24px #0007; }
       .sfe-preview span { font-size: 13px; color: #e9e3f4; }
-      .sfe-fields { display: grid; gap: 15px; }
+      .sfe-fields { display: grid; gap: 15px; min-width: 0; }
       .sfe-field { display: grid; gap: 7px; font-size: 13px; font-weight: 600; }
       .sfe-field :is(select, input:not([type=file])) { box-sizing: border-box; width: 100%; min-height: 40px;
         color: inherit; padding: 8px 11px; border-radius: 8px; border: 1px solid #ffffff35;
@@ -478,10 +479,11 @@
       .sfe-primary:not(:disabled):hover { background: #f0e8ff; }
       .sfe-footer { display: flex; align-items: center; justify-content: space-between;
         gap: 14px; border-top: 1px solid #ffffff20; padding-top: 14px; }
+      .sfe-footer .sfe-button { flex: 0 0 auto; }
       .sfe-dialog .sfe-muted, .sfe-status { color: #c5bbd0; font-size: 13px; line-height: 1.5; }
       .sfe-import-panel { border: 1px solid #ffffff24; background: #262430; border-radius: 12px;
         padding: 16px; display: grid; gap: 12px; justify-items: start; }
-      @media (max-width: 560px) {
+      @container (max-width: 340px) {
         .sfe-editor { grid-template-columns: 1fr; }
         .sfe-preview { width: min(170px, 100%); justify-self: center; }
       }

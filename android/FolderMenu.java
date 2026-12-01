@@ -33,20 +33,22 @@ final class FolderMenu {
 
     private final String key;
     private final String name;
+    private final int nativeRows;
     private Function0<?> dismiss;
     private Function0<?> wrappedDismiss;
     private boolean scheduled;
     private volatile boolean dismissed;
 
-    private FolderMenu(String key, String name) {
+    private FolderMenu(String key, String name, int nativeRows) {
         this.key = key;
         this.name = name;
+        this.nativeRows = nativeRows;
     }
 
-    static synchronized void remember(Object header, String key, String name) {
+    static synchronized void remember(Object header, String key, String name, int nativeRows) {
         // Spotify copies the menu and its callbacks but retains the original header object.
         pendingHeader = new WeakReference<>(header);
-        pending = new FolderMenu(key, name);
+        pending = new FolderMenu(key, name, nativeRows);
         Log.d(TAG, "folder menu registered");
     }
 
@@ -105,7 +107,7 @@ final class FolderMenu {
         }
         View decor = activity.getWindow().getDecorView();
         FrameLayout menu = DialogWindows.find(decor);
-        if (menu == null) {
+        if (menu == null || menu.getHeight() == 0) {
             if (wait < 12) MAIN.postDelayed(() -> show(dismiss, wait + 1), 25);
             else Log.d(TAG, "folder menu dialog was not available");
             return;
@@ -116,9 +118,10 @@ final class FolderMenu {
         action.setElevation(CoverStyle.dp(activity, 8));
         FrameLayout.LayoutParams placement = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        int margin = CoverStyle.dp(activity, 12);
-        placement.topMargin = margin + (Build.VERSION.SDK_INT >= 30 ? InsetsApi.top(menu) : 0);
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        int topInset = Build.VERSION.SDK_INT >= 30 ? InsetsApi.edge(menu, true) : 0;
+        int bottomInset = Build.VERSION.SDK_INT >= 30 ? InsetsApi.edge(menu, false) : 0;
+        placement.bottomMargin = shortcutBottomMargin(menu, nativeRows, topInset, bottomInset);
         action.setOnClickListener(button -> {
             dismissed = true;
             closeShortcut();
@@ -145,6 +148,15 @@ final class FolderMenu {
         shortcut = action;
         active = this;
         Log.d(TAG, "folder shortcut attached to dialog");
+    }
+
+    static int shortcutBottomMargin(View menu, int rows, int topInset, int bottomInset) {
+        // The stock window covers the screen. Reserve space for the sheet header and its known rows.
+        int rowCount = Math.max(1, Math.min(6, rows));
+        float textScale = Math.max(1f, Math.min(1.6f, menu.getResources().getConfiguration().fontScale));
+        int sheet = CoverStyle.dp(menu.getContext(), 110 + Math.round(rowCount * 56 * textScale));
+        int available = menu.getHeight() - topInset - CoverStyle.dp(menu.getContext(), 60);
+        return Math.max(0, Math.min(sheet + bottomInset, available));
     }
 
     static FrameLayout findMenuWindow(List<View> roots, View mainDecor) {
@@ -176,10 +188,12 @@ final class FolderMenu {
     }
 
     private static final class InsetsApi {
-        static int top(View root) {
+        static int edge(View root, boolean top) {
             WindowInsets insets = root.getRootWindowInsets();
-            return insets == null ? 0 : insets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).top;
+            if (insets == null) return 0;
+            android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            return top ? bars.top : bars.bottom;
         }
     }
 }

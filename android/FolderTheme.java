@@ -22,22 +22,20 @@ final class FolderTheme {
     }
 
     static GradientDrawable gradient(String theme, byte[] cover) {
-        if (DEFAULT.equals(theme)) return null;
-        int color;
-        if (AUTO.equals(theme)) {
-            if (cover == null) return null;
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 8;
-            Bitmap bitmap = BitmapFactory.decodeByteArray(cover, 0, cover.length, options);
-            if (bitmap == null) return null;
-            try {
-                color = sample(bitmap);
-            } finally {
-                bitmap.recycle();
-            }
-        } else {
-            color = Color.parseColor(theme);
+        if (!AUTO.equals(theme) || cover == null) return preview(theme, null);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 8;
+        Bitmap bitmap = BitmapFactory.decodeByteArray(cover, 0, cover.length, options);
+        try {
+            return preview(theme, bitmap);
+        } finally {
+            if (bitmap != null) bitmap.recycle();
         }
+    }
+
+    static GradientDrawable preview(String theme, Bitmap cover) {
+        if (DEFAULT.equals(theme) || (AUTO.equals(theme) && cover == null)) return null;
+        int color = AUTO.equals(theme) ? sample(cover) : Color.parseColor(theme);
         int top = Color.rgb((int) (Color.red(color) * .42), (int) (Color.green(color) * .42),
                 (int) (Color.blue(color) * .42));
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,

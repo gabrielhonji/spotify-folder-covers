@@ -39,14 +39,14 @@ public final class CoverHooks {
         return new HashSet<>(KNOWN);
     }
 
-    public static void rememberMenu(Object header, String uri, String name) {
+    public static void rememberMenu(Object header, String uri, String name, List<?> actions) {
         String key = CoverKey.of(uri);
         if (key == null) {
             Log.d("FolderEnhancer", "folder menu URI format unrecognized");
             return;
         }
         KNOWN.add(key);
-        FolderMenu.remember(header, key, name);
+        FolderMenu.remember(header, key, name, actions.size());
     }
 
     public static Function0<?> presentMenu(Object header, Function0<?> dismiss) {

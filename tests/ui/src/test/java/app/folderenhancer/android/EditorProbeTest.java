@@ -60,7 +60,7 @@ public class EditorProbeTest {
         Object otherHeader = new String("Same name");
         Object result = new Object();
         Function0<?> stockDismiss = () -> result;
-        FolderMenu.remember(originalHeader, key, "Same name");
+        FolderMenu.remember(originalHeader, key, "Same name", 4);
         assertSame(stockDismiss, FolderMenu.present(otherHeader, stockDismiss));
         Function0<?> dismiss = FolderMenu.present(originalHeader, stockDismiss);
         assertNotSame(stockDismiss, dismiss);
@@ -75,6 +75,8 @@ public class EditorProbeTest {
         FrameLayout dialog = window(context, WindowManager.LayoutParams.TYPE_APPLICATION, true);
         assertSame(dialog, FolderMenu.findMenuWindow(List.of(main, background, dialog), main));
         assertNull(FolderMenu.findMenuWindow(List.of(main, background), main));
+        dialog.layout(0, 0, CoverStyle.dp(context, 360), CoverStyle.dp(context, 800));
+        assertEquals(CoverStyle.dp(context, 334) + 16, FolderMenu.shortcutBottomMargin(dialog, 4, 20, 16));
     }
 
     private static FrameLayout window(Context context, int type, boolean focused) {
@@ -177,7 +179,7 @@ public class EditorProbeTest {
                 assertNull(CoverStore.get(editor).find(key));
                 button(editor, "Folder background · Automatic").performClick();
                 AlertDialog appearance = ShadowAlertDialog.getLatestAlertDialog();
-                appearance.getListView().performItemClick(null, 2, 2);
+                ((Button) text(appearance.getWindow().getDecorView(), "Violet")).performClick();
                 assertNotNull(text(editor, "Folder background · #845EC2"));
                 captureFolderEditor(editor);
                 button(editor, "Save").performClick();
