@@ -1,0 +1,68 @@
+plugins { id 'java' }
+
+repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://dl.google.com/android/maven2')
+        content {
+            includeGroup 'androidx.test'
+            includeGroup 'androidx.test.espresso'
+        }
+    }
+}
+
+sourceSets.main.java.srcDirs = ['../../android']
+def sdk = providers.gradleProperty('androidSdk').orElse(providers.environmentVariable('ANDROID_HOME'))
+def androidStubs = files("${sdk.get()}/platforms/android-37.0/android.jar")
+def aarFiles = configurations.create('androidTestAars') {
+    transitive = false
+    canBeConsumed = false
+}
+def jarDir = layout.buildDirectory.dir('test-aars')
+def unpackTestAars = tasks.register('unpackTestAars') {
+    inputs.files(aarFiles)
+    outputs.dir(jarDir)
+    doLast {
+        aarFiles.files.each { archive ->
+            copy {
+                from(zipTree(archive))
+                include 'classes.jar'
+                rename { archive.name.replace('.aar', '.jar') }
+                into(jarDir)
+            }
+        }
+    }
+}
+
+dependencies {
+    compileOnly androidStubs
+    implementation 'io.reactivex.rxjava3:rxjava:3.1.10'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.0'
+    testImplementation androidStubs
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation('org.robolectric:robolectric:4.16.1') {
+        exclude group: 'androidx.test'
+        exclude group: 'androidx.test.espresso'
+    }
+    add(aarFiles.name, 'androidx.test:monitor:1.8.0@aar')
+    add(aarFiles.name, 'androidx.test.espresso:espresso-idling-resource:3.7.0@aar')
+    testRuntimeOnly files(fileTree(jarDir) { include '*.jar' }).builtBy(unpackTestAars)
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+test {
+    def isolatedHome = layout.buildDirectory.dir('robolectric-home').get().asFile
+    def isolatedTemp = file('../../build/ui-temp')
+    doFirst {
+        isolatedHome.mkdirs()
+        isolatedTemp.mkdirs()
+    }
+    systemProperty 'user.home', isolatedHome.absolutePath
+    systemProperty 'java.io.tmpdir', isolatedTemp.absolutePath
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+    jvmArgs '--add-opens=java.base/java.io=ALL-UNNAMED',
+            '--add-opens=java.base/java.lang=ALL-UNNAMED',
+            '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED'
+    testLogging { events 'passed', 'failed' }
+}
